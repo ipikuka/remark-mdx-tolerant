@@ -1,6 +1,6 @@
 {
   "name": "remark-mdx-tolerant",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Remark plugin for MDX to keep the parser from crashing on `<<`, `<=`, `<-`, `<3` and unclosed `<br>` and `<hr>`",
   "type": "module",
   "main": "./dist/index.js",
