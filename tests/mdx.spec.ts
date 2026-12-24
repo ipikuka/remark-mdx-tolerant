@@ -15,22 +15,33 @@ const render = (source: string) => processMdx(source, { Comp });
 
 describe("without the plugin", () => {
   // ******************************************
-  it.each(["a << b", "a <= b", "a<-b", "I <3 you", "line<br>next", "<br>", "<hr>"])(
-    "MDX crashes, %j",
-    async (source) => {
-      await expect(processMdx(source, undefined, false)).rejects.toThrow();
-    },
-  );
+  it.each([
+    "a << b",
+    "a <= b",
+    "a<-b",
+    "I <3 you",
+    "line<br>next",
+    "<br>",
+    "<hr>",
+    "## a {#x}",
+  ])("MDX crashes, %j", async (source) => {
+    await expect(processMdx(source, undefined, false)).rejects.toThrow();
+  });
 });
 
 describe("the order of the plugins", () => {
   // ******************************************
-  it.each(["a << b", "a <= b", "a<br>b"])("must be after remark-mdx, %j", (source) => {
-    expect(() =>
-      unified().use(remarkParse).use(remarkMdx).use(plugin).parse(source),
-    ).not.toThrow();
-    expect(() => unified().use(remarkParse).use(plugin).use(remarkMdx).parse(source)).toThrow();
-  });
+  it.each(["a << b", "a <= b", "a<br>b", "## a {#x}"])(
+    "must be after remark-mdx, %j",
+    (source) => {
+      expect(() =>
+        unified().use(remarkParse).use(remarkMdx).use(plugin).parse(source),
+      ).not.toThrow();
+      expect(() =>
+        unified().use(remarkParse).use(plugin).use(remarkMdx).parse(source),
+      ).toThrow();
+    },
+  );
 });
 
 describe("sequences that can never be JSX", () => {
@@ -108,6 +119,35 @@ describe("unclosed void elements", () => {
   it("is the same element as the self-closing form in the tree", () => {
     expect(parseMdx("a<br>b\n\n<hr>")).toEqual(parseMdx("a<br />b\n\n<hr />"));
     expect(parseMdx("x\n<br> <hr>")).toEqual(parseMdx("x\n<br /> <hr />"));
+  });
+});
+
+describe("heading id", () => {
+  // ******************************************
+  it.each([
+    ["## Usage {#custom}", "<h2>Usage {#custom}</h2>"],
+    ["## Usage {#custom} ##", "<h2>Usage {#custom}</h2>"],
+    ["Usage {#custom}\n---", "<h2>Usage {#custom}</h2>"],
+    ["## *Usage* {1 + 1} {#custom}", "<h2><em>Usage</em> 2 {#custom}</h2>"],
+    ["text {#custom}", "<p>text {#custom}</p>"],
+    ["`{#custom}`", "<p><code>{#custom}</code></p>"],
+  ])("is text, %j", async (source, expected) => {
+    expect(await render(source)).toBe(expected);
+  });
+
+  // ******************************************
+  it("is one text node in the tree, for the plugins that read it", () => {
+    expect(parseMdx("## Usage {#custom}")).toEqual({
+      type: "root",
+      children: [
+        { type: "heading", depth: 2, children: [{ type: "text", value: "Usage {#custom}" }] },
+      ],
+    });
+  });
+
+  // ******************************************
+  it.each(["{#x}", "## a {#x y}", "## a {#}"])("is still an error, %j", async (source) => {
+    await expect(render(source)).rejects.toThrow(/Could not parse expression/);
   });
 });
 

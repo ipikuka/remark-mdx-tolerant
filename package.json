@@ -1,7 +1,7 @@
 {
   "name": "remark-mdx-tolerant",
   "version": "1.0.0",
-  "description": "Remark plugin for MDX to keep the parser from crashing on `<<`, `<=`, `<-`, `<3` and unclosed `<br>` and `<hr>`",
+  "description": "Remark plugin for MDX to keep the parser from crashing on `<<`, `<=`, `<-`, `<3`, unclosed `<br>` and `<hr>`, and the heading id `{#id}`",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -84,7 +84,7 @@
   "dependencies": {
     "@types/mdast": "^4.0.4",
     "mdast-util-mdx-tolerant": "^1.0.1",
-    "micromark-extension-mdx-tolerant": "^1.0.3"
+    "micromark-extension-mdx-tolerant": "^1.1.0"
   },
   "peerDependencies": {
     "unified": "^11"

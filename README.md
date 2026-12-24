@@ -15,7 +15,7 @@ A warm thanks 🙌 to [@ErfanEbrahimnia](https://github.com/ErfanEbrahimnia), [@
 [![typescript][badge-typescript]][url-typescript]
 [![license][badge-license]][url-license]
 
-This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MDX][mdx] to keep the parser from crashing on `<<`, `<=`, `<-`, `<3` and unclosed `<br>` and `<hr>`.**
+This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MDX][mdx] to keep the parser from crashing on `<<`, `<=`, `<-`, `<3`, unclosed `<br>` and `<hr>`, and the heading id `{#id}`.**
 
 [**unified**][unified] is a project that transforms content with abstract syntax trees (ASTs) using the new parser [**micromark**][micromark]. [**remark**][remark] adds support for markdown to unified. [**mdast**][mdast] is the Markdown Abstract Syntax Tree (AST) which is a specification for representing markdown in a syntax tree.
 
@@ -23,7 +23,7 @@ This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MD
 
 ## When should I use this?
 
-In MDX, every `<` starts JSX. So text like `a << b`, `a <= b`, `a<-b` or `I <3 you` stops the compilation with an error, and so does an unclosed `<br>` or `<hr>`, which are common in markdown written for HTML.
+In MDX, every `<` starts JSX. So text like `a << b`, `a <= b`, `a<-b` or `I <3 you` stops the compilation with an error, and so does an unclosed `<br>` or `<hr>`, which are common in markdown written for HTML. And every `{` starts an expression, so a heading with an id, `## Usage {#custom}`, stops it too.
 
 **`remark-mdx-tolerant`** is useful if you want MDX to read them as markdown does. It is for MDX only; in markdown, without MDX, it does nothing.
 
@@ -127,19 +127,29 @@ One case is left to MDX: a line that has only JSX tags on it, like `<Comp /> <br
 | `<b>bold</b> <br>` | fine, `bold` is text |
 | `<Comp />` and `<br>` on the next line | fine |
 
+**3. A heading id, `{#id}`**, read as text:
+
+| Input | Result |
+| --- | --- |
+| `## Usage {#custom}` | a heading with the text `Usage {#custom}` |
+| `text {#custom}` | a paragraph with the text `text {#custom}` |
+
+`{#id}` can never be an expression, since `#` can not start one in JavaScript. The id has no spaces and no braces, and does not start with `!`. This plugin only keeps the text; to make it the `id` of the heading, add a plugin like [`remark-custom-header-id`][remark-custom-header-id], which does not work with `{#id}` in MDX on its own.
+
 **Everything else is left to MDX**, as it is:
 
 - self-closing tags, `<br />`, and tags with attributes, `<br className="x" />`;
 - a tag with its closing tag, `<br></br>`;
 - any uppercase name, `<BR />` or `<Hr>x</Hr>`, which is a component; an unclosed `<BR>` is still an error;
 - real JSX, expressions `{1 <= 2}`, code and inline code;
+- `{#id}` at the start of a line, and `{#a b}` or `{#}`, which are still errors;
 - other syntax errors, like `a <b` or an unclosed `<b>`.
 
 The typography, like `«` for `<<` or `≤` for `<=`, is not done here.
 
 ## Syntax tree
 
-This plugin extends the parser with [`micromark-extension-mdx-tolerant`][micromark-extension-mdx-tolerant] and [`mdast-util-mdx-tolerant`][mdast-util-mdx-tolerant]. The sequences are text nodes, and `<br>` and `<hr>` are `mdxJsxTextElement` or `mdxJsxFlowElement` nodes, the same nodes MDX makes for `<br />` and `<hr />`.
+This plugin extends the parser with [`micromark-extension-mdx-tolerant`][micromark-extension-mdx-tolerant] and [`mdast-util-mdx-tolerant`][mdast-util-mdx-tolerant]. The sequences and `{#id}` are text nodes, and `<br>` and `<hr>` are `mdxJsxTextElement` or `mdxJsxFlowElement` nodes, the same nodes MDX makes for `<br />` and `<hr />`.
 
 ## Types
 
@@ -186,7 +196,7 @@ Thank you for supporting open source! 🙌
 - [`remark-underline-u`](https://www.npmjs.com/package/remark-underline-u)
   – Remark plugin to add `u` element in markdown
 - [`remark-mdx-tolerant`](https://www.npmjs.com/package/remark-mdx-tolerant)
-  – Remark plugin to tolerate the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`) and the unclosed `<br>` and `<hr>` in MDX, instead of throwing an error
+  – Remark plugin to tolerate the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`), the heading id `{#id}` that can never be an expression, and the unclosed `<br>` and `<hr>` in MDX, instead of throwing an error
 - [`remark-guillemets`](https://www.npmjs.com/package/remark-guillemets)
   – Remark plugin to turn paired `<<` `>>` into guillemets `«` `»` with a customizable inner space, the same way in markdown and MDX
 
@@ -229,7 +239,7 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 - [`mdast-util-compose`](https://www.npmjs.com/package/mdast-util-compose)
   – Mdast utility to compose multiple independent trees into a single mutable tree without mutating the original trees.
 - [`micromark-extension-mdx-tolerant`](https://www.npmjs.com/package/micromark-extension-mdx-tolerant)
-  – Micromark extension to parse the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`) as text and the unclosed `<br>` and `<hr>` as JSX elements in MDX.
+  – Micromark extension to parse the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`) and the heading id `{#id}` that can never be an expression as text, and the unclosed `<br>` and `<hr>` as JSX elements in MDX.
 - [`mdast-util-mdx-tolerant`](https://www.npmjs.com/package/mdast-util-mdx-tolerant)
   – Mdast utility to turn the tolerated MDX tokens into text and JSX element nodes, for `micromark-extension-mdx-tolerant`.
 
@@ -244,6 +254,7 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 [mdast]: https://github.com/syntax-tree/mdast
 [mdx]: https://mdxjs.com
 [next-mdx-remote-client]: https://github.com/ipikuka/next-mdx-remote-client
+[remark-custom-header-id]: https://www.npmjs.com/package/remark-custom-header-id
 [micromark-extension-mdx-tolerant]: https://www.npmjs.com/package/micromark-extension-mdx-tolerant
 [mdast-util-mdx-tolerant]: https://www.npmjs.com/package/mdast-util-mdx-tolerant
 

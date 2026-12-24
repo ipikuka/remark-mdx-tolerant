@@ -16,6 +16,8 @@ describe("without remark-mdx", () => {
       <hr>
 
       <div>html</div>
+
+      ## Usage {#custom}
     `;
 
     expect(await processMd(input)).toBe(await processMd(input, false));
@@ -25,6 +27,7 @@ describe("without remark-mdx", () => {
       <p>line<br>next</p><br>
       <hr>
       <div>html</div>
+      <h2>Usage {#custom}</h2>
       "
     `);
   });

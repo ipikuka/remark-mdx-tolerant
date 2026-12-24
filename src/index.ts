@@ -7,11 +7,12 @@ import { mdxTolerantFromMarkdown } from "mdast-util-mdx-tolerant";
 /**
  *
  * This plugin, for MDX only, keeps the MDX parser from crashing on input that
- * can never be JSX:
+ * can never be JSX or an expression:
  *
  * - `<<` (or longer), `<=`, `<-`, `<` + digit become plain text;
  * - unclosed, lowercase `<br>` and `<hr>` become the same elements MDX makes
- *   for `<br />` and `<hr />`.
+ *   for `<br />` and `<hr />`;
+ * - a heading id, `{#id}`, becomes plain text, for the plugins that read it.
  *
  * Everything else is left to MDX: self-closing tags, any uppercase name
  * (`<Br />` is a component reference), `<br></br>`, attributes, real JSX.
