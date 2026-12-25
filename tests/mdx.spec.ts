@@ -30,15 +30,17 @@ describe("without the plugin", () => {
 });
 
 describe("the order of the plugins", () => {
+  const options = { tolerateCustomIdInBraces: true };
+
   // ******************************************
   it.each(["a << b", "a <= b", "a<br>b", "## a {#x}"])(
     "must be after remark-mdx, %j",
     (source) => {
       expect(() =>
-        unified().use(remarkParse).use(remarkMdx).use(plugin).parse(source),
+        unified().use(remarkParse).use(remarkMdx).use(plugin, options).parse(source),
       ).not.toThrow();
       expect(() =>
-        unified().use(remarkParse).use(plugin).use(remarkMdx).parse(source),
+        unified().use(remarkParse).use(plugin, options).use(remarkMdx).parse(source),
       ).toThrow();
     },
   );
@@ -122,7 +124,10 @@ describe("unclosed void elements", () => {
   });
 });
 
-describe("heading id", () => {
+describe("custom id, with the option `tolerateCustomIdInBraces`", () => {
+  const options = { tolerateCustomIdInBraces: true };
+  const render = (source: string) => processMdx(source, { Comp }, true, options);
+
   // ******************************************
   it.each([
     ["## Usage {#custom}", "<h2>Usage {#custom}</h2>"],
@@ -137,7 +142,7 @@ describe("heading id", () => {
 
   // ******************************************
   it("is one text node in the tree, for the plugins that read it", () => {
-    expect(parseMdx("## Usage {#custom}")).toEqual({
+    expect(parseMdx("## Usage {#custom}", options)).toEqual({
       type: "root",
       children: [
         { type: "heading", depth: 2, children: [{ type: "text", value: "Usage {#custom}" }] },
@@ -149,6 +154,20 @@ describe("heading id", () => {
   it.each(["{#x}", "## a {#x y}", "## a {#}"])("is still an error, %j", async (source) => {
     await expect(render(source)).rejects.toThrow(/Could not parse expression/);
   });
+
+  // ******************************************
+  it.each([undefined, {}, { tolerateCustomIdInBraces: false }, { keepBracesInImageAlt: true }])(
+    "is off by default, options: %j",
+    async (options) => {
+      await expect(processMdx("## Usage {#custom}", undefined, true, options)).rejects.toThrow(
+        /Could not parse expression/,
+      );
+
+      expect(await processMdx("a << b<br>", undefined, true, options)).toBe(
+        "<p>a &lt;&lt; b<br/></p>",
+      );
+    },
+  );
 });
 
 describe("what is left to MDX", () => {

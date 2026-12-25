@@ -13,7 +13,7 @@ import type { MDXComponents } from "mdx/types";
 import type { Root } from "mdast";
 import type { VFileCompatible, Value } from "vfile";
 
-import plugin from "../../src/index.js";
+import plugin, { type Options } from "../../src/index.js";
 
 /**
  * MDX with `@mdx-js/mdx`, rendered to HTML with React.
@@ -22,10 +22,11 @@ export const processMdx = async (
   source: string,
   components?: MDXComponents,
   withPlugin = true,
+  options?: Options,
 ): Promise<string> => {
   const { default: Content } = await evaluate(source, {
     ...runtime,
-    remarkPlugins: withPlugin ? [plugin] : [],
+    remarkPlugins: withPlugin ? [[plugin, options]] : [],
   });
 
   return renderToStaticMarkup(createElement(Content, { components }));
@@ -34,8 +35,8 @@ export const processMdx = async (
 /**
  * The mdast of MDX with `remark-mdx`, without positions.
  */
-export const parseMdx = (source: string): Root => {
-  const tree = unified().use(remarkParse).use(remarkMdx).use(plugin).parse(source);
+export const parseMdx = (source: string, options?: Options): Root => {
+  const tree = unified().use(remarkParse).use(remarkMdx).use(plugin, options).parse(source);
 
   return JSON.parse(
     JSON.stringify(tree, (key, value: unknown) => (key === "position" ? undefined : value)),

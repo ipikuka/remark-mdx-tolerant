@@ -15,7 +15,7 @@ A warm thanks 🙌 to [@ErfanEbrahimnia](https://github.com/ErfanEbrahimnia), [@
 [![typescript][badge-typescript]][url-typescript]
 [![license][badge-license]][url-license]
 
-This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MDX][mdx] to keep the parser from crashing on `<<`, `<=`, `<-`, `<3`, unclosed `<br>` and `<hr>`, and the heading id `{#id}`.**
+This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MDX][mdx] to keep the parser from crashing on `<<`, `<=`, `<-`, `<3`, unclosed `<br>` and `<hr>`, and optionally the custom id `{#id}`.** It can also keep the curly braces in the alt of an image.
 
 [**unified**][unified] is a project that transforms content with abstract syntax trees (ASTs) using the new parser [**micromark**][micromark]. [**remark**][remark] adds support for markdown to unified. [**mdast**][mdast] is the Markdown Abstract Syntax Tree (AST) which is a specification for representing markdown in a syntax tree.
 
@@ -23,7 +23,7 @@ This package is a [**unified**][unified] ([**remark**][remark]) plugin **for [MD
 
 ## When should I use this?
 
-In MDX, every `<` starts JSX. So text like `a << b`, `a <= b`, `a<-b` or `I <3 you` stops the compilation with an error, and so does an unclosed `<br>` or `<hr>`, which are common in markdown written for HTML. And every `{` starts an expression, so a heading with an id, `## Usage {#custom}`, stops it too.
+In MDX, every `<` starts JSX. So text like `a << b`, `a <= b`, `a<-b` or `I <3 you` stops the compilation with an error, and so does an unclosed `<br>` or `<hr>`, which are common in markdown written for HTML. And every `{` starts an expression, so a heading with a custom id, `## Usage {#custom}`, stops it too. In the alt of an image, `![{a.b}](x.png)`, the curly braces are removed silently.
 
 **`remark-mdx-tolerant`** is useful if you want MDX to read them as markdown does. It is for MDX only; in markdown, without MDX, it does nothing.
 
@@ -127,7 +127,7 @@ One case is left to MDX: a line that has only JSX tags on it, like `<Comp /> <br
 | `<b>bold</b> <br>` | fine, `bold` is text |
 | `<Comp />` and `<br>` on the next line | fine |
 
-**3. A heading id, `{#id}`**, read as text:
+**3. A custom id, `{#id}`**, read as text, only with the option [`tolerateCustomIdInBraces`](#toleratecustomidinbraces):
 
 | Input | Result |
 | --- | --- |
@@ -142,10 +142,57 @@ One case is left to MDX: a line that has only JSX tags on it, like `<Comp /> <br
 - a tag with its closing tag, `<br></br>`;
 - any uppercase name, `<BR />` or `<Hr>x</Hr>`, which is a component; an unclosed `<BR>` is still an error;
 - real JSX, expressions `{1 <= 2}`, code and inline code;
-- `{#id}` at the start of a line, and `{#a b}` or `{#}`, which are still errors;
+- `{#id}` at the start of a line, and `{#a b}` or `{#}`, which are still errors, as any `{#id}` without the option;
 - other syntax errors, like `a <b` or an unclosed `<b>`.
 
 The typography, like `«` for `<<` or `≤` for `<=`, is not done here.
+
+## Options
+
+All options are optional, and `false` by default.
+
+```typescript
+export type Options = {
+  tolerateCustomIdInBraces?: boolean;
+  keepBracesInImageAlt?: boolean;
+};
+```
+
+### tolerateCustomIdInBraces
+
+It is a **boolean** option to keep a custom id, `{#id}`, as text instead of throwing an error.
+
+```javascript
+use(remarkMdxTolerant, { tolerateCustomIdInBraces: true });
+```
+
+Now, `## Usage {#custom}` is a heading with the text `Usage {#custom}`, as in markdown.
+
+### keepBracesInImageAlt
+
+It is a **boolean** option to keep the curly braces of the expressions in the alt of an image, as in markdown.
+
+```javascript
+use(remarkMdxTolerant, { keepBracesInImageAlt: true });
+```
+
+| Input | `alt` in MDX | `alt` with the option |
+| --- | --- | --- |
+| `![{a}](x.png)` | `a` | `{a}` |
+| `![{a.b.c}](x.png)` | `a.b.c` | `{a.b.c}` |
+| `![logo of {a.b}](x.png)` | `logo of a.b` | `logo of {a.b}` |
+| `![{{a}}](x.png)` | `{a}` | `{a}`, it has braces already |
+
+It does not evaluate the expression, it only keeps the braces, so another plugin can find it. Use it with [`recma-mdx-interpolate`][recma-mdx-interpolate] to have the value in the alt:
+
+```javascript
+await compile(source, {
+  remarkPlugins: [[remarkMdxTolerant, { keepBracesInImageAlt: true }]],
+  recmaPlugins: [recmaMdxInterpolate],
+});
+```
+
+What is not an expression, like `![{two words}](x.png)`, is still an error of MDX.
 
 ## Syntax tree
 
@@ -153,7 +200,7 @@ This plugin extends the parser with [`micromark-extension-mdx-tolerant`][microma
 
 ## Types
 
-This package is fully typed with [TypeScript][url-typescript].
+This package is fully typed with [TypeScript][url-typescript]. The options are exported as `Options`.
 
 ## Compatibility
 
@@ -196,7 +243,7 @@ Thank you for supporting open source! 🙌
 - [`remark-underline-u`](https://www.npmjs.com/package/remark-underline-u)
   – Remark plugin to add `u` element in markdown
 - [`remark-mdx-tolerant`](https://www.npmjs.com/package/remark-mdx-tolerant)
-  – Remark plugin to tolerate the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`), the heading id `{#id}` that can never be an expression, and the unclosed `<br>` and `<hr>` in MDX, instead of throwing an error
+  – Remark plugin to tolerate the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`), the unclosed `<br>` and `<hr>`, and optionally the custom id `{#id}` in MDX, instead of throwing an error
 - [`remark-guillemets`](https://www.npmjs.com/package/remark-guillemets)
   – Remark plugin to turn paired `<<` `>>` into guillemets `«` `»` with a customizable inner space, the same way in markdown and MDX
 
@@ -239,7 +286,7 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 - [`mdast-util-compose`](https://www.npmjs.com/package/mdast-util-compose)
   – Mdast utility to compose multiple independent trees into a single mutable tree without mutating the original trees.
 - [`micromark-extension-mdx-tolerant`](https://www.npmjs.com/package/micromark-extension-mdx-tolerant)
-  – Micromark extension to parse the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`) and the heading id `{#id}` that can never be an expression as text, and the unclosed `<br>` and `<hr>` as JSX elements in MDX.
+  – Micromark extension to parse the `<` sequences that can never be JSX (`<<`, `<=`, `<-`, `<3`) as text, the unclosed `<br>` and `<hr>` as JSX elements, and optionally the custom id `{#id}` as text in MDX.
 - [`mdast-util-mdx-tolerant`](https://www.npmjs.com/package/mdast-util-mdx-tolerant)
   – Mdast utility to turn the tolerated MDX tokens into text and JSX element nodes, for `micromark-extension-mdx-tolerant`.
 
@@ -255,6 +302,7 @@ I also build low-level utilities and plugins for the Unified ecosystem that can 
 [mdx]: https://mdxjs.com
 [next-mdx-remote-client]: https://github.com/ipikuka/next-mdx-remote-client
 [remark-custom-header-id]: https://www.npmjs.com/package/remark-custom-header-id
+[recma-mdx-interpolate]: https://www.npmjs.com/package/recma-mdx-interpolate
 [micromark-extension-mdx-tolerant]: https://www.npmjs.com/package/micromark-extension-mdx-tolerant
 [mdast-util-mdx-tolerant]: https://www.npmjs.com/package/mdast-util-mdx-tolerant
 
